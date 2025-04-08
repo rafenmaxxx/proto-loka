@@ -1,12 +1,12 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { IoCameraOutline } from "react-icons/io5";
 import { ScaleLoader, SyncLoader } from "react-spinners";
 
 export default function CameraCapture() {
-  const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
@@ -92,55 +92,16 @@ export default function CameraCapture() {
     speechSynthesis.speak(speech);
   };
 
-  const startCamera = async () => {
-    try {
-      // List available devices
-      // const devices = await navigator.mediaDevices.enumerateDevices();
-      // console.log("Available devices:", devices);
-
-      // Filter for video input devices
-      // const videoDevices = devices.filter(
-      //   (device) => device.kind === "videoinput"
-      // );
-      // console.log("Video devices:", videoDevices);
-      // setText(videoDevices.map(device => device.label).join(", "));
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "environment",
-          // deviceId: videoDevices[videoDevices.length - 1].deviceId,
-        },
-      });
-      if (videoRef.current) videoRef.current.srcObject = stream;
-    } catch (error) {
-      console.error("Error accessing camera:", error);
-    }
-  };
-
-  const stopCamera = () => {
-    const stream = videoRef.current?.srcObject as MediaStream;
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-    }
-  };
-
-  useEffect(() => {
-    startCamera();
-
-    return () => {
-      stopCamera();
-    };
-  }, []);
-
   const captureImage = () => {
-    if (videoRef.current && canvasRef.current) {
+    if (imageRef.current && canvasRef.current) {
       const ctx = canvasRef.current.getContext("2d");
-      const video = videoRef.current;
+      const image = imageRef.current;
       const canvas = canvasRef.current;
       if (ctx) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const base64Image = canvasRef.current.toDataURL("image/png");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const base64Image = canvasRef.current.toDataURL("image/jpg");
         setCapturedImage(base64Image); // Set the captured image to state
         return base64Image;
       }
@@ -181,11 +142,12 @@ export default function CameraCapture() {
   return (
     <div className="flex flex-col items-center w-full h-full relative">
       <div className="relative w-full h-full flex justify-center items-center">
-        <video
-          ref={videoRef}
-          autoPlay
-          playsInline
-          className="h-[100vh] w-[100vw] object-cover border bg-gray-100"
+        <img 
+          ref={imageRef}
+          crossOrigin="anonymous"
+          src="/api/stream"
+          className="h-[100vh] w-[100vw] object-cover"
+          
         />
         <canvas
           ref={canvasRef}
@@ -227,7 +189,7 @@ export default function CameraCapture() {
           height={128}
           src={capturedImage}
           alt="Captured"
-          className="absolute top-4 left-4 w-32 h-32 border-2 border-white rounded-lg"
+          className="absolute object-cover top-4 left-4 w-32 h-32 border-2 border-white rounded-lg"
         />
       )}
     </div>
